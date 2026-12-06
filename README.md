@@ -7,18 +7,18 @@
 <a name="italiano"></a>
 ## 🇮🇹 Italiano
 
-App desktop per Windows che decompila un file **.apk** Android: trascini il file nella finestra (o lo scegli con il pulsante) e ottieni una cartella con manifest, risorse, stringhe e **codice Java ricostruito**.
+App desktop per Windows che decompila file **.apk** e **.apks** (split APK / bundle) Android: trascini il file nella finestra (o lo scegli con il pulsante) e ottieni una cartella con manifest, risorse, stringhe e **codice Java ricostruito**.
 
 ### Avvio — niente da installare
 
-Doppio clic su **`APK Decompiler.bat`**. Puoi anche trascinare un `.apk` direttamente sul file `.bat`.
+Doppio clic su **`APK Decompiler.bat`**. Puoi anche trascinare un `.apk` o `.apks` direttamente sul file `.bat`.
 Python 3.14 e le librerie (PySide6, androguard) sono già in `runtime/`.
 `APK Decompiler-debug.bat` avvia l'app con la console visibile.
 
 ### Uso
 
-1. Trascina un `.apk` nell'area tratteggiata, oppure premi **Scegli file APK…**.
-2. Controlla la cartella di output (predefinita: `<nome>_decompilato` accanto all'APK) e le opzioni:
+1. Trascina un `.apk` o `.apks` nell'area tratteggiata, oppure premi **Scegli file APK / APKS…**.
+2. Controlla la cartella di output (predefinita: `<nome>_decompilato` accanto al file) e le opzioni:
    - **Solo il codice dell'app** (consigliato): decompila i package dell'app, ricavati dai componenti del manifest;
    - **Tutto**: include anche le librerie (androidx, kotlin, okhttp…), molto più lento;
    - stringhe e URL, risorse e layout XML, copia dei file originali.
@@ -29,10 +29,11 @@ Python 3.14 e le librerie (PySide6, androguard) sono già in `runtime/`.
 
 ```
 <nome>_decompilato/
-  REPORT.md               package, versioni, SDK, firma, permessi, componenti, librerie, URL
-  AndroidManifest.xml     manifest decodificato
+  REPORT.md               package, versioni, SDK, firma, permessi, componenti, librerie, URL, elenco split
+  AndroidManifest.xml     manifest decodificato (dell'APK principale)
+  manifests/              manifest decodificati degli split APK (solo per .apks)
   sources/                codice Java ricostruito, una classe per file
-  resources/              strings.xml e XML di layout/risorse decodificati
+  resources/              strings.xml e XML di layout/risorse decodificati (inclusi split)
   strings/                app_strings.txt, all_strings.txt, urls.txt
   raw/                    file originali (immagini, asset, librerie native, dex)
   decompile_errors.txt    classi non decompilabili (se presenti)
@@ -63,18 +64,18 @@ requirements.txt           librerie incluse
 <a name="english"></a>
 ## 🇬🇧 English
 
-Windows desktop app that decompiles an Android **.apk** file: drag the file onto the window (or pick it with the button) and get a folder with the manifest, resources, strings and **reconstructed Java code**.
+Windows desktop app that decompiles Android **.apk** and **.apks** (split APK / bundle) files: drag the file onto the window (or pick it with the button) and get a folder with the manifest, resources, strings and **reconstructed Java code**.
 
 ### Start — nothing to install
 
-Double-click **`APK Decompiler.bat`**. You can also drop an `.apk` straight onto the `.bat` file.
+Double-click **`APK Decompiler.bat`**. You can also drop an `.apk` or `.apks` straight onto the `.bat` file.
 Python 3.14 and the libraries (PySide6, androguard) are already in `runtime/`.
 `APK Decompiler-debug.bat` starts the app with a visible console.
 
 ### Usage
 
-1. Drag an `.apk` onto the dashed area, or press **Scegli file APK…** (Choose APK file).
-2. Check the output folder (default: `<name>_decompilato` next to the APK) and the options:
+1. Drag an `.apk` or `.apks` onto the dashed area, or press **Scegli file APK / APKS…** (Choose APK / APKS file).
+2. Check the output folder (default: `<name>_decompilato` next to the file) and the options:
    - **App code only** (recommended): decompiles the app packages, detected from the manifest components;
    - **Everything**: libraries included (androidx, kotlin, okhttp…), much slower;
    - strings and URLs, resources and XML layouts, copy of the original files.
@@ -85,10 +86,11 @@ Python 3.14 and the libraries (PySide6, androguard) are already in `runtime/`.
 
 ```
 <name>_decompilato/
-  REPORT.md               package, versions, SDK, signature, permissions, components, libraries, URLs
-  AndroidManifest.xml     decoded manifest
+  REPORT.md               package, versions, SDK, signature, permissions, components, libraries, URLs, split list
+  AndroidManifest.xml     decoded manifest (primary APK)
+  manifests/              decoded manifests of split APKs (.apks only)
   sources/                reconstructed Java code, one class per file
-  resources/              strings.xml and decoded layout/resource XML
+  resources/              strings.xml and decoded layout/resource XML (splits included)
   strings/                app_strings.txt, all_strings.txt, urls.txt
   raw/                    original files (images, assets, native libraries, dex)
   decompile_errors.txt    classes that could not be decompiled (if any)

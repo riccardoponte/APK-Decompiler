@@ -14,10 +14,10 @@ from PySide6.QtWidgets import (QApplication, QCheckBox, QFileDialog, QFileSystem
                                QProgressBar, QPushButton, QRadioButton, QSplitter, QTabWidget,
                                QTreeView, QVBoxLayout, QWidget)
 
-from .engine import Cancelled, Decompiler, Options
+from .engine import SUPPORTED_EXTS, Cancelled, Decompiler, Options, inspect_package
 
 APP_NAME = "APK Decompiler"
-VERSION = "1.0"
+VERSION = "1.1"
 
 PRIMARY = "#3DDC84"        # verde Android
 PRIMARY_DARK = "#2BB56A"
@@ -104,7 +104,7 @@ class Bridge(QObject):
 
 
 class DropZone(QFrame):
-    """Area di rilascio: accetta un file .apk trascinato o scelto con il picker."""
+    """Area di rilascio: accetta un file .apk o .apks trascinato o scelto con il picker."""
 
     def __init__(self, on_file):
         super().__init__()
@@ -118,17 +118,17 @@ class DropZone(QFrame):
         icon.setStyleSheet("font-size: 34pt;")
         icon.setAlignment(Qt.AlignCenter)
         v.addWidget(icon)
-        t = lbl("Trascina qui un file .apk", "big")
+        t = lbl("Trascina qui un file .apk o .apks", "big")
         t.setAlignment(Qt.AlignCenter)
         v.addWidget(t)
         m = lbl("oppure", "muted")
         m.setAlignment(Qt.AlignCenter)
         v.addWidget(m)
-        v.addWidget(btn("Scegli file APK…", cb=self.pick), 0, Qt.AlignCenter)
+        v.addWidget(btn("Scegli file APK / APKS…", cb=self.pick), 0, Qt.AlignCenter)
 
     def pick(self):
-        f, _ = QFileDialog.getOpenFileName(self, "Scegli file APK", str(Path.home() / "Downloads"),
-                                           "Pacchetti Android (*.apk);;Tutti i file (*)")
+        f, _ = QFileDialog.getOpenFileName(self, "Scegli file APK o APKS", str(Path.home() / "Downloads"),
+                                           "Pacchetti Android (*.apk *.apks);;Tutti i file (*)")
         if f:
             self.on_file(f)
 
@@ -137,7 +137,7 @@ class DropZone(QFrame):
         if e.mimeData().hasUrls():
             for u in e.mimeData().urls():
                 p = u.toLocalFile()
-                if p.lower().endswith(".apk") and os.path.isfile(p):
+                if p.lower().endswith(SUPPORTED_EXTS) and os.path.isfile(p):
                     return p
         return None
 
@@ -253,7 +253,7 @@ class MainWindow(QMainWindow):
         h = QVBoxLayout()
         h.setSpacing(2)
         h.addWidget(lbl(APP_NAME, "title"))
-        h.addWidget(lbl("Decompila un file .apk: manifest, risorse, stringhe e codice Java ricostruito", "muted"))
+        h.addWidget(lbl("Decompila file .apk e .apks: manifest, risorse, stringhe e codice Java ricostruito", "muted"))
         v.addLayout(h)
 
         self.tabs = QTabWidget()
@@ -358,14 +358,16 @@ class MainWindow(QMainWindow):
     def set_apk(self, path: str):
         if self.running:
             return
-        if not zipfile_ok(path):
-            QMessageBox.warning(self, APP_NAME, "Il file selezionato non è un APK valido.")
+        info = inspect_package(path)
+        if info is None:
+            QMessageBox.warning(self, APP_NAME, "Il file selezionato non è un file APK o APKS valido.")
             return
         self.apk = path
         p = Path(path)
         self.out_dir = str(p.with_name(p.stem + "_decompilato"))
         self.file_lbl.setText(f"📦 {p.name}")
-        self.file_info.setText(f"{human_size(p.stat().st_size)} • {p.parent}")
+        kind_info = f"APKS ({len(info.apks)} APK) • " if info.kind == "apks" else ""
+        self.file_info.setText(f"{human_size(p.stat().st_size)} • {kind_info}{p.parent}")
         self.out_lbl.setText(self.out_dir)
         self.file_card.show()
         self.drop.hide()
@@ -437,6 +439,7 @@ class MainWindow(QMainWindow):
             return
         self.result_dir = str(res.out_dir)
         self.status.setText(f"✔ Fatto: {res.classes_ok} classi decompilate in {res.seconds:.1f} s"
+                            + (f" ({res.apks_count} APK)" if res.is_apks else "")
                             + (f" ({res.classes_failed} con errori)" if res.classes_failed else ""))
         for b in (self.open_btn, self.report_btn, self.browse_btn):
             b.show()
@@ -462,12 +465,7 @@ class MainWindow(QMainWindow):
 
 
 def zipfile_ok(path: str) -> bool:
-    import zipfile
-    try:
-        with zipfile.ZipFile(path) as z:
-            return any(n == "AndroidManifest.xml" for n in z.namelist())
-    except Exception:  # noqa: BLE001
-        return False
+    return inspect_package(path) is not None
 
 
 def run(argv=None):
@@ -492,7 +490,7 @@ def run(argv=None):
     w.show()
     # file passato da riga di comando o trascinato sul .bat
     for a in argv[1:]:
-        if a.lower().endswith(".apk") and os.path.isfile(a):
+        if a.lower().endswith(SUPPORTED_EXTS) and os.path.isfile(a):
             w.set_apk(a)
             break
     return app.exec()
